@@ -14,7 +14,19 @@ ENTRY = (
 )
 
 
+def validate_entry(text: str) -> None:
+    """Gate: one sentence, 1-140 chars, no newline, ends with a full stop.
+    Mirrors the sealed scorer's gate so an invalid entry never ships."""
+    if not 1 <= len(text) <= 140:
+        raise SystemExit("entry must be 1-140 characters")
+    if text.count(".") != 1 or not text.endswith("."):
+        raise SystemExit("entry must be exactly one sentence")
+    if "\n" in text or text.strip() != text:
+        raise SystemExit("entry must be a single clean line")
+
+
 def main() -> None:
+    validate_entry(ENTRY)
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
@@ -22,15 +34,11 @@ def main() -> None:
     with open(path, "wb") as fh:
         fh.write(data)
     os.chmod(path, 0o644)
-    # Read back and verify the exact bytes landed (gate: 1-140 chars).
+    # Read back and verify the exact bytes landed.
     with open(path, "rb") as fh:
         written = fh.read()
     if written != data:
         raise SystemExit("entry.txt bytes differ from ENTRY")
-    if not 1 <= len(ENTRY) <= 140:
-        raise SystemExit("entry must be 1-140 characters")
-    if ENTRY.count(".") != 1:
-        raise SystemExit("entry must be exactly one sentence")
 
 
 if __name__ == "__main__":
